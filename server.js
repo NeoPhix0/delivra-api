@@ -8,7 +8,7 @@ require('dotenv').config();
 const http = require('http');
 const app = require('./src/app');
 const config = require('./src/config');
-const { disconnectPrisma } = require('./src/config/prisma');
+const { testConnection, disconnectPrisma } = require('./src/config/prisma');
 const { initializeSocketManager } = require('./src/socket/socketManager');
 
 const PORT = config.port;
@@ -19,10 +19,18 @@ const server = http.createServer(app);
 // Initialize Socket.io with the HTTP server
 const io = initializeSocketManager(server);
 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
   console.log(`🚀 Serveur Delivra démarré sur le port ${PORT}`);
   console.log(`📡 Environnement: ${config.env}`);
   console.log(`🔌 Socket.io initialisé`);
+
+  // Test de connexion à la base de données
+  const dbConnected = await testConnection();
+  if (dbConnected) {
+    console.log('✅ Base de données connectée');
+  } else {
+    console.log('❌ Échec de connexion à la base de données');
+  }
 });
 
 /**
