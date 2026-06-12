@@ -19,7 +19,10 @@ app.use(helmet());
 
 // Configuration CORS - autorise toutes les origines
 const corsOptions = {
-  origin: '*',
+  origin: function (origin, callback) {
+    // Autorise toutes les origines (y compris les requêtes sans origine comme Postman, curl)
+    callback(null, true);
+  },
   credentials: true,
   optionsSuccessStatus: 200,
 };

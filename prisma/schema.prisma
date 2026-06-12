@@ -1,6 +1,3 @@
-// Configuration Prisma pour Delivra
-// Ce fichier définit la connexion à la base de données et les modèles métier
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,93 +7,52 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Enums pour les rôles utilisateurs
-enum UserRole {
-  ADMIN
-  DRIVER
-  CLIENT
-}
-
-// Enums pour les types de véhicules
-enum VehicleType {
-  MOTORCYCLE
-  CAR
-  VAN
-  TRUCK
-  BICYCLE
-}
-
-// Enums pour les statuts de livraison
-enum DeliveryStatus {
-  PENDING
-  ACCEPTED
-  PICKED_UP
-  ON_THE_WAY
-  DELIVERED
-  CANCELLED
-}
-
-// Enums pour les types de notifications
-enum NotificationType {
-  DELIVERY
-  SYSTEM
-}
-
-// Modèle User - Utilisateurs de la plateforme (admin, driver, client)
 model User {
-  id             Int      @id @default(autoincrement())
-  email          String   @unique
-  password       String
-  fullName       String
-  phone          String?
-  role           UserRole @default(CLIENT)
-  avatar         String?
-  isActive       Boolean  @default(true)
-  isBlocked      Boolean  @default(false)
-  emailVerified  Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  // Relations
-  deliveriesAsClient Delivery[]     @relation("ClientDeliveries")
-  deliveriesAsDriver Delivery[]     @relation("DriverDeliveries")
-  notifications      Notification[]
-  refreshTokens      RefreshToken[]
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique
+  password            String
+  fullName            String
+  phone               String?
+  role                UserRole             @default(CLIENT)
+  avatar              String?
+  isActive            Boolean              @default(true)
+  emailVerified       Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  isBlocked           Boolean              @default(false)
+  deliveriesAsClient  Delivery[]           @relation("ClientDeliveries")
+  deliveriesAsDriver  Delivery[]           @relation("DriverDeliveries")
+  driverProfile       DriverProfile?
+  notifications       Notification[]
   passwordResetTokens PasswordResetToken[]
-  driverProfile      DriverProfile?
+  refreshTokens       RefreshToken[]
 
-  // Indexes pour optimisation des requêtes
   @@index([email])
   @@index([role])
   @@index([isActive])
 }
 
-// Modèle DriverProfile - Profil des chauffeurs
 model DriverProfile {
   id              Int         @id @default(autoincrement())
   userId          Int         @unique
   vehicleType     VehicleType
   licenseNumber   String
   isAvailable     Boolean     @default(false)
-  isOnline        Boolean     @default(false)
-  currentLat      Float?
-  currentLng      Float?
-  experienceYears Int         @default(0)
-  languages       String[]    @default([])
   rating          Float       @default(0)
   totalDeliveries Int         @default(0)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+  currentLat      Float?
+  currentLng      Float?
+  experienceYears Int         @default(0)
+  isOnline        Boolean     @default(false)
+  languages       String[]    @default([])
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Indexes pour optimisation des requêtes
   @@index([vehicleType])
   @@index([isAvailable])
 }
 
-// Modèle Category - Catégories de livraison
 model Category {
   id          Int        @id @default(autoincrement())
   name        String     @unique
@@ -113,49 +69,45 @@ model Category {
   @@index([isActive])
 }
 
-// Modèle Delivery - Livraisons de commandes
 model Delivery {
-  id                  Int            @id @default(autoincrement())
-  trackingNumber      String         @unique
-  pickupAddress       String
-  deliveryAddress     String
-  pickupLat           Float?
-  pickupLng           Float?
-  deliveryLat         Float?
-  deliveryLng         Float?
-  pickupTime          DateTime?
-  deliveryTime        DateTime?
-  notes               String?
-  categoryId          Int?
-  category            Category?      @relation(fields: [categoryId], references: [id])
-  pickupContactName   String?
-  pickupContactPhone  String?
-  deliveryContactName String?
+  id                   Int            @id @default(autoincrement())
+  trackingNumber       String         @unique
+  pickupAddress        String
+  deliveryAddress      String
+  pickupLat            Float?
+  pickupLng            Float?
+  deliveryLat          Float?
+  deliveryLng          Float?
+  pickupTime           DateTime?
+  deliveryTime         DateTime?
+  notes                String?
+  status               DeliveryStatus @default(PENDING)
+  clientId             Int
+  driverId             Int?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  categoryId           Int?
+  pickupPhone          String?
+  deliveryPhone        String?
+  weight               Float?
+  distanceKm           Float?
+  pricePerKm           Float?
+  totalPrice           Float?
+  deliveryContactName  String?
   deliveryContactPhone String?
-  description         String?
-  packageType         String?
-  priority            String?        @default("standard")
-  imageUrl            String?
-  rating              Int?
-  review              String?
-  pickupPhone         String?
-  deliveryPhone       String?
-  weight              Float?
-  distanceKm          Float?
-  pricePerKm          Float?
-  totalPrice          Float?
-  status              DeliveryStatus @default(PENDING)
-  clientId            Int
-  driverId            Int?
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  description          String?
+  imageUrl             String?
+  packageType          String?
+  pickupContactName    String?
+  pickupContactPhone   String?
+  priority             String?        @default("standard")
+  rating               Int?
+  review               String?
+  category             Category?      @relation(fields: [categoryId], references: [id])
+  client               User           @relation("ClientDeliveries", fields: [clientId], references: [id], onDelete: Cascade)
+  driver               User?          @relation("DriverDeliveries", fields: [driverId], references: [id])
+  notifications        Notification[]
 
-  // Relations
-  client        User           @relation("ClientDeliveries", fields: [clientId], references: [id], onDelete: Cascade)
-  driver        User?          @relation("DriverDeliveries", fields: [driverId], references: [id], onDelete: SetNull)
-  notifications Notification[]
-
-  // Indexes pour optimisation des requêtes
   @@index([clientId])
   @@index([driverId])
   @@index([status])
@@ -165,7 +117,6 @@ model Delivery {
   @@index([status, createdAt])
 }
 
-// Modèle Notification - Notifications pour les utilisateurs
 model Notification {
   id         Int              @id @default(autoincrement())
   title      String
@@ -175,12 +126,9 @@ model Notification {
   userId     Int
   deliveryId Int?
   createdAt  DateTime         @default(now())
+  delivery   Delivery?        @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Relations
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  delivery Delivery? @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
-
-  // Indexes pour optimisation des requêtes
   @@index([userId])
   @@index([deliveryId])
   @@index([isRead])
@@ -188,24 +136,19 @@ model Notification {
   @@index([userId, isRead])
 }
 
-// Modèle RefreshToken - Tokens de rafraîchissement JWT
 model RefreshToken {
   id        Int      @id @default(autoincrement())
   token     String   @unique
   userId    Int
   expiresAt DateTime
   createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Indexes pour optimisation des requêtes
   @@index([userId])
   @@index([token])
   @@index([expiresAt])
 }
 
-// Modèle BlogPost - Articles de blog
 model BlogPost {
   id        Int      @id @default(autoincrement())
   title     String
@@ -219,7 +162,6 @@ model BlogPost {
   @@index([createdAt])
 }
 
-// Modèle PasswordResetToken - Tokens de réinitialisation de mot de passe
 model PasswordResetToken {
   id        Int      @id @default(autoincrement())
   token     String   @unique
@@ -227,9 +169,36 @@ model PasswordResetToken {
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([token])
   @@index([userId])
+}
+
+enum UserRole {
+  ADMIN
+  DRIVER
+  CLIENT
+}
+
+enum VehicleType {
+  MOTORCYCLE
+  CAR
+  VAN
+  TRUCK
+  BICYCLE
+}
+
+enum DeliveryStatus {
+  PENDING
+  ACCEPTED
+  PICKED_UP
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
+enum NotificationType {
+  DELIVERY
+  SYSTEM
 }
