@@ -15,7 +15,10 @@ const routes = require('./routes');
 const app = express();
 
 // Middlewares de sécurité
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: false }));
+
+// Fichiers statiques (avatars, images uploadées)
+app.use(express.static('public'));
 
 // Configuration CORS - autorise toutes les origines
 const corsOptions = {

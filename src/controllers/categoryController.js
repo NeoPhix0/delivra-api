@@ -20,11 +20,17 @@ const {
  */
 const getAllCategoriesHandler = async (req, res) => {
   try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
     const categories = await getAllCategories();
+
+    const data = categories.map((cat) => ({
+      ...cat,
+      image: cat.image ? `${baseUrl}${cat.image}` : null,
+    }));
 
     res.status(200).json({
       success: true,
-      data: categories,
+      data,
     });
   } catch (error) {
     logger.error(error);
@@ -42,11 +48,17 @@ const getAllCategoriesHandler = async (req, res) => {
  */
 const getPopularCategoriesHandler = async (req, res) => {
   try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
     const categories = await getPopularCategories();
+
+    const data = categories.map((cat) => ({
+      ...cat,
+      image: cat.image ? `${baseUrl}${cat.image}` : null,
+    }));
 
     res.status(200).json({
       success: true,
-      data: categories,
+      data,
     });
   } catch (error) {
     logger.error(error);
@@ -64,11 +76,17 @@ const getPopularCategoriesHandler = async (req, res) => {
  */
 const getCategoryByIdHandler = async (req, res) => {
   try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
     const category = await getCategoryById(req.params.id);
+
+    const data = {
+      ...category,
+      image: category.image ? `${baseUrl}${category.image}` : null,
+    };
 
     res.status(200).json({
       success: true,
-      data: category,
+      data,
     });
   } catch (error) {
     logger.error(error);

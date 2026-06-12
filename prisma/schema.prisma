@@ -59,6 +59,7 @@ model Category {
   displayName String
   description String?
   icon        String?
+  image       String?
   color       String?
   pricePerKm  Float      @default(0)
   isActive    Boolean    @default(true)

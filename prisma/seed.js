@@ -99,12 +99,12 @@ async function main() {
   // 4. CATEGORIES
   // ──────────────────────────────────────────────
   const categories = [
-    { name: 'food', displayName: 'Food', description: 'Food and meals delivery', icon: 'fast-food', color: '#FF6B6B', pricePerKm: 1.5 },
-    { name: 'documents', displayName: 'Documents', description: 'Important documents and parcels', icon: 'document-text', color: '#4ECDC4', pricePerKm: 2.0 },
-    { name: 'electronics', displayName: 'Electronics', description: 'Electronic devices and accessories', icon: 'laptop', color: '#45B7D1', pricePerKm: 3.0 },
-    { name: 'clothing', displayName: 'Clothing', description: 'Clothes and fashion items', icon: 'shirt', color: '#96CEB4', pricePerKm: 1.8 },
-    { name: 'grocery', displayName: 'Grocery', description: 'Groceries and supermarket items', icon: 'basket', color: '#FFEAA7', pricePerKm: 1.2 },
-    { name: 'other', displayName: 'Other', description: 'Other types of items', icon: 'ellipsis-horizontal', color: '#DDA0DD', pricePerKm: 2.5 },
+    { name: 'food', displayName: 'Food', description: 'Food and meals delivery', icon: 'fast-food', image: '/images/categories/food.jpg', color: '#FF6B6B', pricePerKm: 1.5 },
+    { name: 'documents', displayName: 'Documents', description: 'Important documents and parcels', icon: 'document-text', image: '/images/categories/documents.jpg', color: '#4ECDC4', pricePerKm: 2.0 },
+    { name: 'electronics', displayName: 'Electronics', description: 'Electronic devices and accessories', icon: 'laptop', image: '/images/categories/electronics.jpg', color: '#45B7D1', pricePerKm: 3.0 },
+    { name: 'clothing', displayName: 'Clothing', description: 'Clothes and fashion items', icon: 'shirt', image: '/images/categories/clothing.jpg', color: '#96CEB4', pricePerKm: 1.8 },
+    { name: 'grocery', displayName: 'Grocery', description: 'Groceries and supermarket items', icon: 'basket', image: '/images/categories/grocery.jpg', color: '#FFEAA7', pricePerKm: 1.2 },
+    { name: 'other', displayName: 'Other', description: 'Other types of items', icon: 'ellipsis-horizontal', image: '/images/categories/other.jpg', color: '#DDA0DD', pricePerKm: 2.5 },
   ];
 
   for (const cat of categories) {
