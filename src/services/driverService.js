@@ -5,6 +5,8 @@
 
 const { prisma } = require('../config/prisma');
 const { updateDeliveryStatus } = require('./deliveryService');
+const { createNotification } = require('./notificationService');
+const { getIO, emitNotificationToUser } = require('../socket/socketManager');
 
 /**
  * Récupère les livraisons disponibles pour les chauffeurs
@@ -90,6 +92,27 @@ const acceptDelivery = async (deliveryId, driverId) => {
       },
     },
   });
+
+  // Notify client that a driver accepted their delivery
+  try {
+    const driverUser = await prisma.user.findUnique({
+      where: { id: driverId },
+      select: { fullName: true },
+    });
+    const io = getIO();
+    if (io && updatedDelivery.client) {
+      const notif = await createNotification({
+        userId: updatedDelivery.client.id,
+        title: 'Driver Assigned',
+        message: `A driver has been assigned to your delivery.`,
+        type: 'DELIVERY',
+        deliveryId,
+      });
+      emitNotificationToUser(io, updatedDelivery.client.id, notif);
+    }
+  } catch (e) {
+    console.error('Erreur lors de la notification d\'assignation:', e);
+  }
 
   return updatedDelivery;
 };

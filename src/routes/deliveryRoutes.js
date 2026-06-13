@@ -15,6 +15,7 @@ const {
   updateDeliveryHandler,
   uploadImageHandler,
   getDeliveryHistoryHandler,
+  getDeliveryLocationHandler,
 } = require('../controllers/deliveryController');
 const { authenticate, authorize } = require('../middlewares/authMiddleware');
 const { validate } = require('../middlewares/validateMiddleware');
@@ -44,6 +45,13 @@ router.get('/', authenticate, getAllDeliveriesHandler);
  * NOTE: doit être déclaré AVANT /:id
  */
 router.get('/history', authenticate, getDeliveryHistoryHandler);
+
+/**
+ * @route   GET /deliveries/:id/location
+ * @desc    Récupérer la position du chauffeur pour une livraison
+ * @access  Private
+ */
+router.get('/:id/location', authenticate, getDeliveryLocationHandler);
 
 /**
  * @route   GET /deliveries/:id

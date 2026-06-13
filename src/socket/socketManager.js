@@ -53,6 +53,13 @@ function initializeSocketManager(server) {
     const role = socket.user?.role;
     console.log(`🔌 Socket connected: userId=${userId}, role=${role}, socketId=${socket.id}`);
 
+    // Handle user:join - client joins their personal notification room
+    socket.on('user:join', (userId) => {
+      const roomName = `user:${userId}`;
+      socket.join(roomName);
+      console.log(`🔔 Socket ${socket.id} joined user room ${roomName}`);
+    });
+
     // Handle delivery:join - client joins a delivery room
     socket.on('delivery:join', (data) => {
       const { deliveryId } = data;
@@ -137,7 +144,18 @@ function getIO() {
   return io;
 }
 
+/**
+ * Emit a notification to a specific user's room
+ * @param {import('socket.io').Server} io - Socket.io server instance
+ * @param {number} userId - The user ID to notify
+ * @param {object} notification - The notification object to emit
+ */
+function emitNotificationToUser(io, userId, notification) {
+  io.to(`user:${userId}`).emit('notification:new', notification);
+}
+
 module.exports = {
   initializeSocketManager,
   getIO,
+  emitNotificationToUser,
 };

@@ -5,6 +5,8 @@
 
 const { randomUUID } = require('crypto');
 const { prisma } = require('../config/prisma');
+const { createNotification } = require('./notificationService');
+const { getIO, emitNotificationToUser } = require('../socket/socketManager');
 
 /**
  * Créer une nouvelle livraison
@@ -46,6 +48,49 @@ const createDelivery = async (deliveryData, userId) => {
         },
       },
     });
+
+    // Notify admins about new delivery
+    try {
+      const io = getIO();
+      if (io) {
+        const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+        for (const admin of admins) {
+          const notif = await createNotification({
+            userId: admin.id,
+            title: 'Nouvelle livraison',
+            message: `Livraison ${trackingNumber} créée par ${delivery.client.fullName}`,
+            type: 'DELIVERY',
+            deliveryId: delivery.id,
+          });
+          emitNotificationToUser(io, admin.id, notif);
+        }
+      }
+    } catch (e) {
+      console.error('Erreur lors de la notification admin:', e);
+    }
+
+    // Notify available drivers about new delivery
+    try {
+      const io = getIO();
+      if (io) {
+        const availableDrivers = await prisma.driverProfile.findMany({
+          where: { isAvailable: true },
+          include: { user: { select: { id: true } } },
+        });
+        for (const driver of availableDrivers) {
+          const notif = await createNotification({
+            userId: driver.user.id,
+            title: 'New Delivery Available',
+            message: 'A new delivery request is available in your area.',
+            type: 'DELIVERY',
+            deliveryId: delivery.id,
+          });
+          emitNotificationToUser(io, driver.user.id, notif);
+        }
+      }
+    } catch (e) {
+      console.error('Erreur lors de la notification aux chauffeurs:', e);
+    }
 
     return delivery;
   } catch (error) {
@@ -262,6 +307,46 @@ const updateDeliveryStatus = async (deliveryId, status) => {
       },
     });
 
+    // Notify client about status change
+    try {
+      const statusMessages = {
+        PICKED_UP: 'Your package has been picked up!',
+        ON_THE_WAY: 'Your package is on the way!',
+        DELIVERED: 'Your package has been delivered!',
+        CANCELLED: 'Your delivery has been cancelled.',
+      };
+      const message = statusMessages[status];
+      if (message && delivery.client?.id) {
+        const io = getIO();
+        if (io) {
+          const notif = await createNotification({
+            userId: delivery.client.id,
+            title: `Delivery ${status}`,
+            message,
+            type: 'DELIVERY',
+            deliveryId: numericId,
+          });
+          emitNotificationToUser(io, delivery.client.id, notif);
+        }
+      }
+    } catch (e) {
+      console.error('Erreur lors de la notification de statut:', e);
+    }
+
+    // Emit status update to delivery room
+    try {
+      const io = getIO();
+      if (io) {
+        io.to(`delivery:${numericId}`).emit('delivery:status', {
+          deliveryId: numericId,
+          status,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    } catch (e) {
+      console.error('Erreur lors de l\'émission socket de statut:', e);
+    }
+
     return delivery;
   } catch (error) {
     console.error('Erreur lors de la mise à jour du statut:', error);
@@ -350,27 +435,32 @@ const assignDriverToDelivery = async (deliveryId, driverId) => {
       },
     });
 
-    // Création d'une notification pour le client
-    await prisma.notification.create({
-      data: {
-        title: 'Chauffeur assigné',
-        message: `Votre livraison ${updatedDelivery.trackingNumber} a été assignée à ${driver.fullName}`,
-        type: 'DELIVERY',
-        userId: updatedDelivery.clientId,
-        deliveryId,
-      },
-    });
+    // Notify client via socket
+    try {
+      const io = getIO();
+      if (io) {
+        const clientNotif = await createNotification({
+          userId: updatedDelivery.clientId,
+          title: 'Driver Assigned',
+          message: `Your delivery ${updatedDelivery.trackingNumber} has been assigned to a driver.`,
+          type: 'DELIVERY',
+          deliveryId,
+        });
+        emitNotificationToUser(io, updatedDelivery.clientId, clientNotif);
 
-    // Création d'une notification pour le chauffeur
-    await prisma.notification.create({
-      data: {
-        title: 'Nouvelle livraison assignée',
-        message: `Vous avez été assigné à la livraison ${updatedDelivery.trackingNumber}`,
-        type: 'DELIVERY',
-        userId: driverId,
-        deliveryId,
-      },
-    });
+        // Notify driver via socket
+        const driverNotif = await createNotification({
+          userId: driverId,
+          title: 'Delivery Assigned',
+          message: `You have been assigned to delivery ${updatedDelivery.trackingNumber}.`,
+          type: 'DELIVERY',
+          deliveryId,
+        });
+        emitNotificationToUser(io, driverId, driverNotif);
+      }
+    } catch (e) {
+      console.error('Erreur lors de la notification d\'assignation:', e);
+    }
 
     return updatedDelivery;
   } catch (error) {
@@ -390,7 +480,7 @@ const cancelDelivery = async (deliveryId, userId) => {
   }
   const delivery = await prisma.delivery.findUnique({
     where: { id: numericDeliveryId },
-    select: { id: true, clientId: true, status: true },
+    select: { id: true, clientId: true, status: true, driverId: true },
   });
 
   if (!delivery) {
@@ -418,6 +508,25 @@ const cancelDelivery = async (deliveryId, userId) => {
       },
     },
   });
+
+  // Notify driver if one was assigned
+  if (delivery.driverId) {
+    try {
+      const io = getIO();
+      if (io) {
+        const notif = await createNotification({
+          userId: delivery.driverId,
+          title: 'Delivery Cancelled',
+          message: 'A delivery assigned to you has been cancelled.',
+          type: 'DELIVERY',
+          deliveryId: numericDeliveryId,
+        });
+        emitNotificationToUser(io, delivery.driverId, notif);
+      }
+    } catch (e) {
+      console.error('Erreur lors de la notification au chauffeur d\'annulation:', e);
+    }
+  }
 
   return updatedDelivery;
 };

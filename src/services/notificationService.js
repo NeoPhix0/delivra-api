@@ -34,6 +34,23 @@ const getUserNotifications = async (userId, page = 1, limit = 20) => {
 };
 
 /**
+ * Crée une notification et la retourne
+ */
+const createNotification = async ({ userId, title, message, type, deliveryId = null }) => {
+  const notification = await prisma.notification.create({
+    data: {
+      userId,
+      title,
+      message,
+      type,
+      deliveryId,
+      isRead: false,
+    },
+  });
+  return notification;
+};
+
+/**
  * Marque une notification comme lue
  */
 const markAsRead = async (notificationId, userId) => {
@@ -81,6 +98,7 @@ const getUnreadCount = async (userId) => {
 
 module.exports = {
   getUserNotifications,
+  createNotification,
   markAsRead,
   markAllAsRead,
   getUnreadCount,

@@ -323,6 +323,45 @@ const updateDeliveryHandler = async (req, res) => {
 };
 
 /**
+ * Récupérer la position du chauffeur pour une livraison
+ * @route   GET /deliveries/:id/location
+ * @access  Private
+ */
+const getDeliveryLocationHandler = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      return res.status(400).json({ message: 'ID invalide' });
+    }
+    const delivery = await prisma.delivery.findUnique({
+      where: { id: numericId },
+      select: {
+        id: true,
+        status: true,
+        pickupLat: true,
+        pickupLng: true,
+        deliveryLat: true,
+        deliveryLng: true,
+        driver: {
+          select: {
+            currentLat: true,
+            currentLng: true,
+          },
+        },
+      },
+    });
+    if (!delivery) {
+      return res.status(404).json({ message: 'Livraison non trouvée' });
+    }
+    res.json({ success: true, data: delivery });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ message: 'Erreur lors de la récupération de la position' });
+  }
+};
+
+/**
  * Upload d'image pour une livraison
  * @route   POST /deliveries/:id/image
  */
@@ -381,4 +420,5 @@ module.exports = {
   updateDeliveryHandler,
   uploadImageHandler,
   getDeliveryHistoryHandler,
+  getDeliveryLocationHandler,
 };
